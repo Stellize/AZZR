@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}นำเข้าไฟล์ — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold text-slate-800">📤 นำเข้าไฟล์เข้าคลัง (Ingestion)</h1>
+        <a href="/admin" class="text-sm text-brand-600 hover:underline">← Dashboard</a>
+    </div>
+
+    <form method="post" action="/admin/upload" enctype="multipart/form-data"
+          class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <!-- ======================= File drop zone ======================= -->
+        <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">ไฟล์ *</label>
+            <div id="drop-zone" class="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center cursor-pointer hover:border-brand-400 hover:bg-brand-50/40 transition">
+                <div id="drop-icon" class="text-5xl mb-2">📁</div>
+                <p class="text-slate-600 text-sm font-medium">ลากไฟล์มาวางที่นี่ หรือ <span class="text-brand-600 font-semibold">คลิกเพื่อเลือกไฟล์</span></p>
+                <p class="text-xs text-slate-400 mt-1">ขนาดสูงสุด {{ max_size_mb }} MB</p>
+                <input type="file" name="file" id="file-input" class="hidden" required>
+            </div>
+            <div id="selected-file" class="hidden mt-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm rounded-lg px-4 py-3">
+                ✅ <span id="selected-file-name"></span> <span id="selected-file-size" class="text-xs opacity-70"></span>
+                <button type="button" onclick="clearFileSelection()" class="ml-2 text-rose-500 font-bold">✕</button>
+            </div>
+        </div>
+
+        <!-- ======================= Metadata ======================= -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">ชื่อเอกสาร</label>
+                <input type="text" name="title" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 outline-none"
+                       placeholder="(ถ้าไม่กรอกใช้ชื่อไฟล์)">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">หมวดหมู่</label>
+                <input type="text" name="category" list="category-list" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 outline-none"
+                       placeholder="เช่น เอกสารราชการ, รายงาน, สื่อ">
+                <datalist id="category-list">
+                    {% for c in categories if categories is defined %}<option value="{{ c }}">{% endfor %}
+                </datalist>
+            </div>
+        </div>
+        <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">คำอธิบาย</label>
+            <textarea name="description" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 outline-none"
+                      placeholder="รายละเอียดของเอกสาร (ใช้ค้นหา Full-text ด้วย)"></textarea>
+        </div>
+        <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">แท็ก (คั่นด้วยเครื่องหมายจุลภาค)</label>
+            <input type="text" name="tags_csv" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 outline-none"
+                   placeholder="เช่น การเงิน, ปี2569, ลับ">
+            <div class="flex flex-wrap gap-1.5 mt-2">
+                {% for t in tags %}
+                <button type="button" onclick="addTag('{{ t.name }}')"
+                        class="text-xs bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded-full hover:bg-brand-100 transition">+#{{ t.name }}</button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- ======================= Conditional access ======================= -->
+        <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">สถานะสิทธิ์ (Condition)</label>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <label class="flex items-start gap-2 border rounded-xl p-3 cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/50 border-slate-200 transition">
+                    <input type="radio" name="visibility" value="PUBLIC" checked class="mt-0.5 accent-brand-600">
+                    <span>
+                        <span class="block text-sm font-semibold text-emerald-700">PUBLIC</span>
+                        <span class="block text-xs text-slate-500">เปิดสาธารณะ — ทุกคนดูและดาวน์โหลดได้ (Public Domain)</span>
+                    </span>
+                </label>
+                <label class="flex items-start gap-2 border rounded-xl p-3 cursor-pointer has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50/50 border-slate-200 transition">
+                    <input type="radio" name="visibility" value="RESTRICTED" class="mt-0.5 accent-amber-500">
+                    <span>
+                        <span class="block text-sm font-semibold text-amber-700">RESTRICTED</span>
+                        <span class="block text-xs text-slate-500">เฉพาะผู้ใช้ที่ระบุด้านล่าง + ADMIN/ARCHIVIST</span>
+                    </span>
+                </label>
+                <label class="flex items-start gap-2 border rounded-xl p-3 cursor-pointer has-[:checked]:border-violet-500 has-[:checked]:bg-violet-50/50 border-slate-200 transition">
+                    <input type="radio" name="visibility" value="EMBARGO" class="mt-0.5 accent-violet-500">
+                    <span>
+                        <span class="block text-sm font-semibold text-violet-700">EMBARGO</span>
+                        <span class="block text-xs text-slate-500">ล็อกจนถึงวันที่กำหนด แล้วปลดล็อกอัตโนมัติ</span>
+                    </span>
+                </label>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">ปลดล็อก Embargo (วัน/เวลา)</label>
+                <input type="datetime-local" name="embargo_until" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-violet-500 outline-none">
+                <p class="text-xs text-slate-400 mt-1">บังคับกรอกเมื่อเลือก EMBARGO — ระบบปลดล็อกให้อัตโนมัติเมื่อถึงเวลา</p>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">ผู้ใช้ที่อนุญาต (RESTRICTED/EMBARGO)</label>
+                <div class="border border-slate-300 rounded-lg p-3 max-h-40 overflow-y-auto space-y-1.5">
+                    {% for u in users %}
+                    <label class="flex items-center gap-2 text-sm cursor-pointer hover:bg-slate-50 rounded px-1 py-0.5">
+                        <input type="checkbox" name="allowed_users" value="{{ u.id }}" class="accent-brand-600">
+                        <span>{{ u.username }}</span>
+                        <span class="text-xs text-slate-400">({{ u.role }})</span>
+                    </label>
+                    {% else %}
+                    <p class="text-xs text-slate-400">ยังไม่มีผู้ใช้ในระบบ</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+            <button type="submit" class="flex-1 bg-brand-600 hover:bg-brand-500 text-white font-bold py-3 rounded-xl shadow transition">
+                🚀 นำเข้าไฟล์ (คำนวณ Genesis SHA-256 อัตโนมัติ)
+            </button>
+            <button type="reset" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold px-6 py-3 rounded-xl transition">ล้างฟอร์ม</button>
+        </div>
+        <p class="text-xs text-slate-400 text-center">
+            ระบบจัดเก็บไฟล์ตาม Relative Path <code class="bg-slate-100 px-1 rounded">YYYY/MM/&lt;uuid&gt;/filename</code>
+            — ย้าย Storage Root ได้โดยแก้ <code class="bg-slate-100 px-1 rounded">STORAGE_ROOT_PATH</code> ใน .env
+        </p>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ===== Drag & Drop / File selection =====
+var dropZone = document.getElementById('drop-zone');
+var fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('click', function () { fileInput.click(); });
+dropZone.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    dropZone.classList.add('border-brand-500', 'bg-brand-50/60');
+});
+dropZone.addEventListener('dragleave', function () {
+    dropZone.classList.remove('border-brand-500', 'bg-brand-50/60');
+});
+dropZone.addEventListener('drop', function (e) {
+    e.preventDefault();
+    dropZone.classList.remove('border-brand-500', 'bg-brand-50/60');
+    if (e.dataTransfer.files.length) {
+        fileInput.files = e.dataTransfer.files;
+        showSelectedFile(e.dataTransfer.files[0]);
+    }
+});
+fileInput.addEventListener('change', function () {
+    if (fileInput.files.length) showSelectedFile(fileInput.files[0]);
+});
+
+function showSelectedFile(file) {
+    var box = document.getElementById('selected-file');
+    document.getElementById('selected-file-name').textContent = file.name;
+    document.getElementById('selected-file-size').textContent = '(' + formatBytes(file.size) + ')';
+    box.classList.remove('hidden');
+    document.getElementById('drop-icon').textContent = '📄';
+}
+
+function clearFileSelection() {
+    fileInput.value = '';
+    document.getElementById('selected-file').classList.add('hidden');
+    document.getElementById('drop-icon').textContent = '📁';
+}
+
+function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
+    return (bytes / 1073741824).toFixed(2) + ' GB';
+}
+
+function addTag(name) {
+    var input = document.querySelector('input[name="tags_csv"]');
+    var existing = input.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    if (existing.indexOf(name) === -1) existing.push(name);
+    input.value = existing.join(', ');
+    input.focus();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}จัดการผู้ใช้ (RBAC) — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-slate-800">👥 จัดการผู้ใช้ & สิทธิ์ (RBAC)</h1>
+    <a href="/admin" class="text-sm text-brand-600 hover:underline">← Dashboard</a>
+</div>
+
+<!-- ======================= Role explanation ======================= -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+    <div class="bg-rose-50 border border-rose-200 rounded-xl p-4">
+        <div class="font-bold text-rose-700">ADMIN</div>
+        <div class="text-xs text-rose-600/80 mt-1">จัดการระบบทั้งหมด · สิทธิ์ผู้ใช้ · Integrity Scanner · Export CSV</div>
+    </div>
+    <div class="bg-brand-50 border border-brand-200 rounded-xl p-4">
+        <div class="font-bold text-brand-700">ARCHIVIST</div>
+        <div class="text-xs text-brand-600/80 mt-1">อัปโหลด · จัดหมวดหมู่ · แก้ไข Metadata · ดูทุกไฟล์</div>
+    </div>
+    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+        <div class="font-bold text-emerald-700">MEMBER</div>
+        <div class="text-xs text-emerald-600/80 mt-1">ดู/ดาวน์โหลดไฟล์ตามแท็กและหมวดหมู่ที่ได้รับอนุญาต</div>
+    </div>
+    <div class="bg-slate-100 border border-slate-200 rounded-xl p-4">
+        <div class="font-bold text-slate-600">GUEST / PUBLIC</div>
+        <div class="text-xs text-slate-500 mt-1">ไม่ต้อง login — ดูได้เฉพาะไฟล์ Public (และ Embargo ที่ปลดล็อกแล้ว)</div>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- ======================= Create user ======================= -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 h-fit">
+        <h2 class="font-bold text-slate-700 mb-4">➕ สร้างผู้ใช้ใหม่</h2>
+        <form method="post" action="/admin/users/create" class="space-y-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">ชื่อผู้ใช้ *</label>
+                <input type="text" name="username" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">รหัสผ่าน * (อย่างน้อย 6 ตัว)</label>
+                <input type="password" name="password" required minlength="6" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">ชื่อ-นามสกุล</label>
+                <input type="text" name="full_name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">อีเมล</label>
+                <input type="email" name="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">บทบาท (Role)</label>
+                <select name="role" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                    <option value="MEMBER">MEMBER — สมาชิก</option>
+                    <option value="ARCHIVIST">ARCHIVIST — บรรณารักษ์</option>
+                    <option value="ADMIN">ADMIN — ผู้ดูแลระบบ</option>
+                </select>
+            </div>
+            <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-semibold py-2.5 rounded-lg shadow transition">สร้างผู้ใช้</button>
+        </form>
+    </div>
+
+    <!-- ======================= User table ======================= -->
+    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">
+            <h2 class="font-bold text-slate-700">รายชื่อผู้ใช้ ({{ user_count }})</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-slate-100 text-slate-600 text-left text-xs uppercase">
+                        <th class="px-4 py-3">ผู้ใช้</th>
+                        <th class="px-4 py-3">บทบาท</th>
+                        <th class="px-4 py-3">สถานะ</th>
+                        <th class="px-4 py-3">เข้าสู่ระบบล่าสุด</th>
+                        <th class="px-4 py-3 text-right">บันทึก</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for u in users %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-4 py-3">
+                            <div class="font-semibold text-slate-700">{{ u.display_name }}
+                                {% if u.id == current_user.sub|int %}<span class="text-xs bg-brand-100 text-brand-700 px-1.5 py-0.5 rounded-full ml-1">คุณ</span>{% endif %}
+                            </div>
+                            <div class="text-xs text-slate-400">@{{ u.username }}{% if u.email %} · {{ u.email }}{% endif %}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <form method="post" action="/admin/users/{{ u.id }}/update" class="flex items-center gap-2">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <select name="role" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white">
+                                    {% for r in ['ADMIN', 'ARCHIVIST', 'MEMBER'] %}
+                                    <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ r }}</option>
+                                    {% endfor %}
+                                </select>
+                                <label class="flex items-center gap-1 text-xs text-slate-500 cursor-pointer" title="เปิด/ปิดใช้งานบัญชี">
+                                    <input type="checkbox" name="is_active" value="1" {% if u.is_active %}checked{% endif %} class="accent-emerald-600">
+                                    Active
+                                </label>
+                                {% if u.id != (current_user.sub|int) %}
+                                <button type="submit" class="text-xs bg-slate-700 hover:bg-slate-600 text-white font-semibold px-3 py-1.5 rounded-lg transition">บันทึก</button>
+                                {% else %}
+                                <span class="text-[10px] text-slate-300">(บัญชีตัวเอง)</span>
+                                {% endif %}
+                            </form>
+                        </td>
+                        <td class="px-4 py-3">
+                            {% if u.is_active %}<span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">ACTIVE</span>
+                            {% else %}<span class="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">DISABLED</span>{% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-xs text-slate-500">{{ u.last_login_at|datetime }}</td>
+                        <td class="px-4 py-3 text-right text-xs text-slate-400 whitespace-nowrap">สร้าง {{ u.created_at|datetime }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

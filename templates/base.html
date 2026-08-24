@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ page_title|default(app_name) }} — {{ app_name }}{% endblock %}</title>
+    <meta name="description" content="{{ app_description }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef7ff',
+                            100: '#d9edff',
+                            200: '#bce0ff',
+                            300: '#8ecdff',
+                            400: '#59b0ff',
+                            500: '#338efb',
+                            600: '#1d6ef0',
+                            700: '#1558dd',
+                            800: '#1848b3',
+                            900: '#1a3f8d',
+                            950: '#142856',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="/static/app.css">
+    <script src="/static/app.js" defer></script>
+    {% block head %}{% endblock %}
+</head>
+<body class="bg-slate-100 min-h-screen flex flex-col text-slate-800">
+
+<!-- ======================= Navbar ======================= -->
+<nav class="bg-brand-900 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
+            <div class="flex items-center gap-8">
+                <a href="/" class="flex items-center gap-2 group">
+                    <span class="w-9 h-9 rounded-lg bg-brand-500 flex items-center justify-center font-black text-lg shadow group-hover:scale-105 transition">A</span>
+                    <span class="text-xl font-bold tracking-tight">{{ app_name }}</span>
+                    <span class="hidden md:inline text-xs bg-brand-700/60 px-2 py-0.5 rounded-full">Digital Preservation</span>
+                </a>
+                <div class="hidden md:flex items-center gap-1 text-sm">
+                    <a href="/" class="px-3 py-2 rounded-md hover:bg-brand-800 transition {% if request.url.path == '/' %}bg-brand-800 font-semibold{% endif %}">คลังเอกสาร</a>
+                    {% if current_user and current_user.role in ('ADMIN', 'ARCHIVIST') %}
+                    <a href="/admin/upload" class="px-3 py-2 rounded-md hover:bg-brand-800 transition {% if request.url.path.startswith('/admin/upload') %}bg-brand-800 font-semibold{% endif %}">อัปโหลด</a>
+                    {% endif %}
+                    {% if current_user and current_user.role == 'ADMIN' %}
+                    <a href="/admin" class="px-3 py-2 rounded-md hover:bg-brand-800 transition {% if request.url.path == '/admin' %}bg-brand-800 font-semibold{% endif %}">Dashboard</a>
+                    <a href="/admin/integrity" class="px-3 py-2 rounded-md hover:bg-brand-800 transition {% if request.url.path.startswith('/admin/integrity') %}bg-brand-800 font-semibold{% endif %}">Integrity</a>
+                    <a href="/admin/users" class="px-3 py-2 rounded-md hover:bg-brand-800 transition {% if request.url.path.startswith('/admin/users') %}bg-brand-800 font-semibold{% endif %}">ผู้ใช้</a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                {% if current_user %}
+                <div class="text-right hidden sm:block">
+                    <div class="text-sm font-semibold leading-tight">{{ current_user.username }}</div>
+                    <div class="text-[11px] text-brand-200 leading-tight">
+                        {% if current_user.role == 'ADMIN' %}ผู้ดูแลระบบ
+                        {% elif current_user.role == 'ARCHIVIST' %}บรรณารักษ์
+                        {% elif current_user.role == 'MEMBER' %}สมาชิก
+                        {% else %}แขก{% endif %}
+                    </div>
+                </div>
+                <form method="post" action="/auth/logout" class="inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="text-sm px-3 py-1.5 rounded-md bg-brand-800 hover:bg-brand-700 border border-brand-700 transition">ออกจากระบบ</button>
+                </form>
+                {% else %}
+                <a href="/auth/login" class="text-sm px-4 py-2 rounded-md bg-brand-500 hover:bg-brand-400 font-semibold transition">เข้าสู่ระบบ</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <!-- Mobile menu -->
+    <div class="md:hidden border-t border-brand-800">
+        <div class="max-w-7xl mx-auto px-4 py-2 flex gap-2 text-sm overflow-x-auto">
+            <a href="/" class="px-3 py-1.5 rounded-md bg-brand-800 whitespace-nowrap">คลังเอกสาร</a>
+            {% if current_user and current_user.role in ('ADMIN', 'ARCHIVIST') %}
+            <a href="/admin/upload" class="px-3 py-1.5 rounded-md bg-brand-800 whitespace-nowrap">อัปโหลด</a>
+            {% endif %}
+            {% if current_user and current_user.role == 'ADMIN' %}
+            <a href="/admin" class="px-3 py-1.5 rounded-md bg-brand-800 whitespace-nowrap">Dashboard</a>
+            <a href="/admin/integrity" class="px-3 py-1.5 rounded-md bg-brand-800 whitespace-nowrap">Integrity</a>
+            <a href="/admin/users" class="px-3 py-1.5 rounded-md bg-brand-800 whitespace-nowrap">ผู้ใช้</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+<!-- ======================= Flash messages ======================= -->
+{% if flash_messages %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 space-y-2">
+    {% for flash in flash_messages %}
+    <div class="flash-message rounded-lg border px-4 py-3 text-sm shadow-sm flex items-start justify-between gap-3
+        {% if flash.category == 'success' %}bg-emerald-50 border-emerald-300 text-emerald-800
+        {% elif flash.category == 'error' %}bg-rose-50 border-rose-300 text-rose-800
+        {% elif flash.category == 'warning' %}bg-amber-50 border-amber-300 text-amber-800
+        {% else %}bg-sky-50 border-sky-300 text-sky-800{% endif %}">
+        <div class="flex items-center gap-2">
+            <span>{% if flash.category == 'success' %}✅{% elif flash.category == 'error' %}⛔{% elif flash.category == 'warning' %}⚠️{% else %}ℹ️{% endif %}</span>
+            <span>{{ flash.message }}</span>
+        </div>
+        <button type="button" onclick="this.parentElement.remove()" class="opacity-60 hover:opacity-100 font-bold">✕</button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- ======================= Content ======================= -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    {% block content %}{% endblock %}
+</main>
+
+<!-- ======================= Footer ======================= -->
+<footer class="bg-slate-800 text-slate-300 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
+        <div>
+            <span class="font-bold text-white">{{ app_name }}</span>
+            <span class="text-slate-400">— {{ app_description }}</span>
+        </div>
+        <div class="text-slate-400 text-xs">
+            SHA-256 Integrity Engine · RBAC & Conditional Access · Storage Relocation Ready
+        </div>
+    </div>
+</footer>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

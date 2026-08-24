@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}ไม่มีสิทธิ์ (403) — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto mt-16 text-center">
+    <div class="text-8xl font-black text-rose-200">403</div>
+    <h1 class="text-2xl font-bold text-slate-700 mt-4">🔒 คุณไม่มีสิทธิ์เข้าถึงหน้านี้</h1>
+    <p class="text-slate-500 mt-2 text-sm">
+        ไฟล์นี้ถูกกำหนดสิทธิ์เป็น <strong>RESTRICTED</strong> หรือ <strong>EMBARGO</strong>
+        เฉพาะผู้ที่ได้รับอนุญาตเท่านั้นที่เข้าถึงได้
+    </p>
+    {% if not current_user %}
+    <p class="text-slate-500 mt-1 text-sm">กรุณา <a href="/auth/login" class="text-brand-600 font-semibold hover:underline">เข้าสู่ระบบ</a> ก่อน</p>
+    {% endif %}
+    <a href="/" class="inline-block mt-6 bg-brand-600 hover:bg-brand-500 text-white px-6 py-2.5 rounded-lg font-semibold shadow transition">
+        ← กลับไปหน้าคลังเอกสาร
+    </a>
+</div>
+{% endblock %}

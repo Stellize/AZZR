@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.title }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav class="text-sm text-slate-500 mb-4">
+    <a href="/" class="hover:text-brand-600">คลังเอกสาร</a>
+    <span class="mx-1">/</span>
+    <span class="text-slate-700 font-medium">{{ item.title }}</span>
+</nav>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- ======================= Previewer ======================= -->
+    <div class="lg:col-span-2">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h1 class="font-bold text-lg text-slate-800 truncate">{{ item.title }}</h1>
+                <div class="flex gap-2 shrink-0">
+                    <a href="/download/{{ item.id }}"
+                       class="text-sm bg-brand-600 hover:bg-brand-500 text-white px-4 py-1.5 rounded-lg font-semibold shadow transition">
+                        ⬇ ดาวน์โหลด
+                    </a>
+                </div>
+            </div>
+            <div class="p-5">
+                {% if preview_type == 'pdf' %}
+                <div class="rounded-lg overflow-hidden border border-slate-200 bg-slate-800" style="height: 70vh;">
+                    <iframe src="/preview/{{ item.id }}" class="w-full h-full" title="PDF Preview"></iframe>
+                </div>
+                {% elif preview_type == 'image' %}
+                <div class="flex items-center justify-center bg-slate-50 rounded-lg p-4">
+                    <img src="/preview/{{ item.id }}" alt="{{ item.original_filename }}" class="max-w-full max-h-[70vh] object-contain rounded shadow">
+                </div>
+                {% elif preview_type == 'video' %}
+                <video controls preload="metadata" class="w-full rounded-lg bg-black" style="max-height: 70vh;">
+                    <source src="/preview/{{ item.id }}?v={{ item.file_uuid[:8] }}" type="{{ item.mime_type }}">
+                    เบราว์เซอร์ของคุณไม่รองรับวิดีโอ
+                </video>
+                {% elif preview_type == 'audio' %}
+                <div class="flex flex-col items-center py-10 gap-4 bg-slate-50 rounded-lg">
+                    <div class="text-6xl">🎵</div>
+                    <audio controls preload="metadata" class="w-full max-w-lg">
+                        <source src="/preview/{{ item.id }}" type="{{ item.mime_type }}">
+                        เบราว์เซอร์ของคุณไม่รองรับเสียง
+                    </audio>
+                </div>
+                {% elif preview_type == 'text' %}
+                <div class="rounded-lg border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-800 text-slate-300 text-xs px-4 py-2 font-mono">{{ item.original_filename }}</div>
+                    <iframe src="/preview/{{ item.id }}" class="w-full bg-white" style="height: 60vh;" title="Text Preview"></iframe>
+                </div>
+                {% else %}
+                <div class="text-center py-16 bg-slate-50 rounded-lg">
+                    <div class="text-6xl mb-3">🗂️</div>
+                    <p class="text-slate-500 mb-4">ไฟล์ประเภทนี้ไม่สามารถแสดง Preview ในเบราว์เซอร์ได้</p>
+                    <a href="/download/{{ item.id }}" class="inline-block bg-brand-600 hover:bg-brand-500 text-white px-6 py-2.5 rounded-lg font-semibold shadow transition">⬇ ดาวน์โหลดไฟล์</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================= Metadata sidebar ======================= -->
+    <div class="space-y-5">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+            <h2 class="font-bold text-slate-700 mb-3 text-sm uppercase tracking-wide">📋 ข้อมูลไฟล์</h2>
+            <dl class="space-y-2.5 text-sm">
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">ชื่อไฟล์</dt><dd class="font-mono text-xs text-right break-all">{{ item.original_filename }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">หมวดหมู่</dt><dd>{{ item.category or '—' }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">ประเภท MIME</dt><dd class="font-mono text-xs">{{ item.mime_type }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">ขนาดไฟล์</dt><dd>{{ item.size_bytes|humanbytes }}{% if actual_size and actual_size != item.size_bytes %} <span class="text-amber-600" title="ขนาดบนดิสก์ไม่ตรงกับฐานข้อมูล">(ดิสก์: {{ actual_size|humanbytes }})</span>{% endif %}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">วันที่นำเข้า</dt><dd>{{ item.created_at|datetime }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">สถานะสิทธิ์</dt>
+                    <dd>
+                        {% if item.visibility == 'PUBLIC' %}<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full text-xs font-semibold">PUBLIC</span>
+                        {% elif item.visibility == 'RESTRICTED' %}<span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-xs font-semibold">RESTRICTED</span>
+                        {% else %}<span class="bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full text-xs font-semibold">EMBARGO</span>{% endif %}
+                    </dd>
+                </div>
+                {% if item.visibility == 'EMBARGO' %}
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">ปลดล็อก</dt><dd>{{ item.embargo_until|datetime }}{% if item.is_embargo_active %} <span class="text-rose-600 font-semibold">(ยังไม่ปลด)</span>{% else %} <span class="text-emerald-600 font-semibold">(ปลดแล้ว)</span>{% endif %}</dd></div>
+                {% endif %}
+                {% if item.tags %}
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                    {% for t in item.tags %}<span class="text-xs bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded-full">#{{ t.name }}</span>{% endfor %}
+                </div>
+                {% endif %}
+            </dl>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+            <h2 class="font-bold text-slate-700 mb-3 text-sm uppercase tracking-wide">📝 คำอธิบาย</h2>
+            <p class="text-sm text-slate-600 whitespace-pre-line">{{ item.description or 'ไม่มีคำอธิบาย' }}</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+            <h2 class="font-bold text-slate-700 mb-3 text-sm uppercase tracking-wide">🔐 SHA-256 (Genesis)</h2>
+            <div class="bg-slate-900 text-emerald-400 font-mono text-[11px] rounded-lg p-3 break-all leading-relaxed select-all">{{ item.sha256 }}</div>
+            <div class="mt-2 flex items-center justify-between text-xs text-slate-500">
+                <span>สถานะล่าสุด:
+                    {% if item.hash_status == 'MATCH' %}<span class="text-emerald-600 font-bold">✓ MATCH</span>
+                    {% elif item.hash_status == 'MISMATCH' %}<span class="text-rose-600 font-bold">✗ MISMATCH</span>
+                    {% elif item.hash_status == 'MISSING' %}<span class="text-amber-600 font-bold">! MISSING</span>
+                    {% else %}<span class="text-slate-500">PENDING</span>{% endif %}
+                </span>
+                {% if latest_log %}<span>ตรวจล่าสุด: {{ latest_log.checked_at|datetime }}</span>{% endif %}
+            </div>
+            {% if can_manage %}
+            <a href="/admin/integrity" class="mt-3 block text-center text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg px-3 py-2 transition">จัดการ Integrity →</a>
+            {% endif %}
+        </div>
+
+        {% if integrity_history %}
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+            <h2 class="font-bold text-slate-700 mb-3 text-sm uppercase tracking-wide">🕓 ประวัติการตรวจ</h2>
+            <ul class="space-y-2 text-xs">
+                {% for log in integrity_history %}
+                <li class="flex items-center gap-2">
+                    {% if log.status == 'MATCH' %}<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                    {% elif log.status == 'MISMATCH' %}<span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                    {% else %}<span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>{% endif %}
+                    <span class="font-semibold">{{ log.status }}</span>
+                    <span class="text-slate-400">{{ log.checked_at|datetime }}</span>
+                    <span class="text-slate-400 ml-auto">{{ log.scan_trigger }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

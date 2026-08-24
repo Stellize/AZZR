@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}เข้าสู่ระบบ — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto mt-10">
+    <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-brand-900 to-brand-700 px-6 py-6 text-center text-white">
+            <div class="w-14 h-14 mx-auto rounded-xl bg-brand-500 flex items-center justify-center text-2xl font-black mb-3 shadow">A</div>
+            <h1 class="text-xl font-bold">เข้าสู่ระบบ {{ app_name }}</h1>
+            <p class="text-brand-100 text-sm mt-1">Digital Preservation & Online Archive System</p>
+        </div>
+        <form method="post" action="/auth/login" class="p-6 space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            {% if next %}
+            <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+            <div>
+                <label class="block text-sm font-semibold text-slate-600 mb-1">ชื่อผู้ใช้</label>
+                <input type="text" name="username" required autofocus autocomplete="username"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
+                       placeholder="username">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
+                <input type="password" name="password" required autocomplete="current-password"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
+                       placeholder="••••••••">
+            </div>
+            <button type="submit"
+                    class="w-full bg-brand-600 hover:bg-brand-500 text-white font-bold py-2.5 rounded-lg shadow transition">
+                เข้าสู่ระบบ
+            </button>
+            <div class="text-center text-xs text-slate-400">
+                บัญชีผู้ดูแลระบบเริ่มต้น: ดูค่า <code class="bg-slate-100 px-1 rounded">DEFAULT_ADMIN_*</code> ในไฟล์ <code class="bg-slate-100 px-1 rounded">.env</code>
+            </div>
+        </form>
+    </div>
+    <p class="text-center text-xs text-slate-400 mt-4">
+        <a href="/" class="hover:text-brand-600">← กลับไปหน้าคลังเอกสาร (เข้าชมแบบ Guest ได้เฉพาะไฟล์ Public)</a>
+    </p>
+</div>
+{% endblock %}

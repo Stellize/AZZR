@@ -1,0 +1,41 @@
+/* ============================================================
+   AZZR — Custom CSS (ส่วนเสริมจาก Tailwind)
+   ============================================================ */
+
+/* Auto-hide flash messages หลัง 6 วินาที */
+.flash-message {
+    animation: flash-in 0.3s ease-out;
+}
+.flash-message.auto-hide {
+    transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+    opacity: 0;
+    transform: translateY(-6px);
+}
+
+@keyframes flash-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Line clamp (รองรับเบราว์เซอร์เก่า) */
+.line-clamp-1 {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Custom scrollbar (เบา ๆ) */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* Selection */
+::selection { background: #1d6ef0; color: #fff; }

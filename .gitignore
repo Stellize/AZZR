@@ -1,0 +1,23 @@
+# --- Environment ---
+.env
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- Runtime data (สร้างอัตโนมัติตอนรันครั้งแรก) ---
+storage/
+*.db
+*.db-wal
+*.db-shm
+
+# --- OS / IDE ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Demo output
+/demo_output/
