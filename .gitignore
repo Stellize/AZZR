@@ -1,0 +1,8 @@
+# Local AZAR state (ledger, checkpoints, tokens) — never commit
+.azar/
+
+# Built binaries
+/azar
+*.exe
+*.test
+*.out
